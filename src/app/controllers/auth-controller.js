@@ -41,6 +41,11 @@ class AuthController {
   register = async (req, res) => {
     const { email, password, fullName } = req.body;
 
+    const emailExist = await Users.findOne({ email });
+    if (emailExist) {
+      return res.status(409).json(invalidResponse('Email already exist.'));
+    }
+
     const passwordHash = await createHash(password);
 
     const user = new Users({
