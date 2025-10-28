@@ -5,8 +5,9 @@ export default function getUsersModel({ Schema, model, models }) {
     email: {
       type: String,
     },
-    fullName: {
+    language: {
       type: String,
+      enum: ["urdu", "english"]
     },
     password: {
       type: String,

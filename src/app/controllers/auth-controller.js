@@ -7,24 +7,18 @@ class AuthController {
     const { email, password } = req.body;
 
     const user = await Users.findOne({ email });
+    console.log("🚀 ~ AuthController ~ login ~ user:", user)
     if (!user) {
-      return {
-        status: 400,
-        json: invalidResponse('Email or password is incorrect')
-      }
+      return res.status(400).json(invalidResponse('User not found'));
     }
 
     const isPasswordValid = await verifyHash(user?.password, password);
     if (!isPasswordValid) {
-      return {
-        status: 400,
-        json: invalidResponse('Email or password is incorrect')
-      }
+      return res.status(400).json(invalidResponse('Email or password is incorrect'));
     }
+    const { id, language } = user;
 
-    const { id, fullName } = user;
-
-    const payload = { id, email };
+    const payload = { id, email, language };
 
     const token = createToken(payload);
 
@@ -39,7 +33,10 @@ class AuthController {
   }
 
   register = async (req, res) => {
-    const { email, password, fullName } = req.body;
+    const { email, password, language } = req.body;
+    if (!language) {
+      return res.status(409).json(invalidResponse('Language is required'));
+    }
 
     const emailExist = await Users.findOne({ email });
     if (emailExist) {
@@ -48,23 +45,19 @@ class AuthController {
 
     const passwordHash = await createHash(password);
 
-    const user = new Users({
+    const user = await Users.create({
       email,
-      fullName,
       password: passwordHash,
-    });
+      language: language
+    })
 
     if (!user) {
       return res.status(400).json(invalidResponse('Registration failed'));
     }
-    const savedUser = await user.save();
 
-    if (!savedUser) {
-      return res.status(400).json(invalidResponse('Registration failed'));
-    }
     res
       .status(200)
-      .json(successfulResponse('Registration successful', savedUser));
+      .json(successfulResponse('Registration successful', user));
   };
 }
 
